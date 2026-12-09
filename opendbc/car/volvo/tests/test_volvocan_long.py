@@ -11,7 +11,7 @@ from opendbc.car.volvo.values import CarControllerParams, EcmAccState, LongMode
 DBC = "volvo_v60_2015_pt"
 FSM3 = 0x270
 
-# stock FSM3 frames from the camera, route 00000808 (ACC engaged); b4=0x81 data, 0x00 type
+# recorded camera FSM3 frames, stock ACC engaged; b4=0x81 data, 0x00 type
 STOCK = {
   ("data", LongMode.BRAKE): ["aa7ad40081000000", "aa7ed40081000000"],
   ("data", LongMode.COAST): ["aa6ed5b881000000", "aa78d5dd81000000"],
@@ -119,7 +119,7 @@ def test_brake_enters_earlier_when_slower():
 
 FSM4 = 0x31A
 FSM1 = 0x260
-# stock camera frames, route 00000808 (ACC engaged)
+# recorded camera frames, stock ACC engaged
 STOCK_FSM4 = ["aaf1343a8ef24600", "aaf15e5e8af3cb00", "aaf173748ab40b00", "aaf173738ab3f800"]  # Byte_5 0xF2/0xF3 brake, 0xB4/0xB3 not
 STOCK_FSM1 = ["ffffb80049e37408", "5ad4bc0049e37408", "46ff000000e31408", "23f4040000e31408"]  # Byte_2 data 0xB8/0xBC, type 0x00/0x04
 
@@ -190,7 +190,7 @@ def test_fsm1_brake_bit_follows_op(stock, mode):
 
 WHEEL_REAR_ADDR = 0x220
 BRAKE_REQ_ACK_ADDR = 0x299
-# Stock WheelRear and BrakeReqAck frames, route 816
+# recorded WheelRear and BrakeReqAck frames
 STOCK_WHEEL_REAR = ["8b11e000a2577a30", "8b11e400a245a216", "8b11e500a1f6a1d3"]
 STOCK_BRAKE_REQ_ACK = ["40054c020dff2235", "4005480201f72239"]
 
@@ -217,7 +217,7 @@ def test_brake_req_ack_relay_to_camera(stock, standby):
 
 
 FSM0 = 0x51
-# Camera FSM0 before and after an abort, route 816
+# recorded camera FSM0 before and after an abort
 FSM0_OK = bytes.fromhex("15e3860091955f7a")
 FSM0_ABORT = bytes.fromhex("15e3821091955f7e")
 
@@ -248,7 +248,7 @@ def test_ecm_acc_state_decoding(b4, state):
 
 
 def test_resume_button_copies_the_cem_frame():
-  stock = bytes.fromhex("88108761a7ff0000")  # CEM's CCButtons, no button pressed (route 89e)
+  stock = bytes.fromhex("88108761a7ff0000")  # CEM's CCButtons, no button pressed
   addr, dat, bus = volvocan.create_resume_button(CANPacker(DBC), parse("CCButtons", 0x127, 50, stock))
   assert (addr, bus) == (0x127, 0)
   pressed = parse("CCButtons", 0x127, 50, dat)

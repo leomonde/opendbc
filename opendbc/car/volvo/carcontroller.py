@@ -64,7 +64,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
     self.tpl_fsm3: dict[str, dict] = {}
     self.tpl_fsm4: dict | None = None
     self.brake_hold_b0: int | None = None
-    # OP's stop to 0 (lead, red light, stop sign), as the camera's (route 807)
+    # OP's stop to 0 (lead, red light, stop sign), as the camera does it
     self.driver_gas = False  # driver on the gas: OP's long off, the ECM kept engaged with no accel nor brake
     self.stopped_frames = 0
     self.car_hold_frames = 0
@@ -187,12 +187,12 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
         self.distance = CS.acc_distance
         self.waiting = True
         self.sng_count = 0
-      # In OP's stop only the planner's resume drives off (as Ford/Toyota), not the camera's distance jitter (route 884)
+      # In OP's stop only the planner's resume drives off (as Ford/Toyota), not the camera's distance jitter
       lead_moved = CS.acc_distance > self.distance and not self.own
-      # The driver's Resume also drives off OP's stop: the ECM takes it, but held in standstill it stays (route 8ab, 436 s)
+      # The driver's Resume also drives off OP's stop: the ECM takes it, but the car stays while OP holds the standstill
       driver_resume = CS.driver_resume and self.own
       drive_off = lead_moved or op_resume or driver_resume or self.driver_gas
-      # The ECM takes the driver's Resume at once, so OP follows it without waiting for its ready (route 38, 42 s)
+      # The ECM takes the driver's Resume at once, so OP follows it without waiting for its ready
       if at_standstill and self.waiting and drive_off and (driver_resume or self._drive_off_ready(CS)):
         self.resume_hold_frames = CCP.RESUME_HOLD_FRAMES
         if self.sng_count == 0:
@@ -221,15 +221,15 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
     if CS.ecm_acc_engaged and clean and not self.own:
       for f in CS.stock_FSM0_frames:
         self.tpl_fsm0[int(f["Byte_0"])] = f
-      # ACC_Check is the camera's instant ack: kept out of the template, the ECM braked in the drive-off (routes 8a2, 8a3)
+      # ACC_Check is the camera's instant ack: kept out of the template, or the ECM brakes in the drive-off
       self.tpl_fsm3["data" if int(CS.stock_FSM3["FrameKind"]) == 0x81 else "type"] = {**CS.stock_FSM3, "ACC_Check": 0}
       if CS.stock_FSM4_frames:
         self.tpl_fsm4 = CS.stock_FSM4_frames[-1]
     have_templates = self.tpl_fsm0 and len(self.tpl_fsm3) == 2 and self.tpl_fsm4 is not None
 
-    # Driver's gas keeps OP owning (the panda keeps the camera off the ECM) until OP's long is back (route 518bf777|6e)
+    # Driver's gas keeps OP owning (the panda keeps the camera off the ECM) until OP's long is back
     self.driver_gas = self.own and CC.enabled and (CS.out.gasPressed or (self.driver_gas and not CC.longActive))
-    # Ended by the driver with the ECM still engaged: the camera kept in standby until the ECM drops (route 896)
+    # Ended by the driver with the ECM still engaged: the camera kept in standby until the ECM drops
     if self.exit_standby_frames > 0:
       done = not CS.ecm_acc_engaged or self.exit_standby_frames * DT_CTRL >= CCP.EXIT_STANDBY_MAX
       self.exit_standby_frames = 0 if (done or self.own) else self.exit_standby_frames + 1
@@ -240,7 +240,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
     elif not self.own and have_templates and clean:
       self.own = True
       if CS.out.standstill:
-        # Engaged at a stop: in standstill at once, as the camera, or the car keeps holding (route 38, 40 s)
+        # Engaged at a stop: in standstill at once, as the camera, or the car keeps holding
         self.stopping = self.standstill = True
         self.stopped_frames = int(CCP.STANDSTILL_DELAY / DT_CTRL)
 
@@ -276,7 +276,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
         self.stopping = True
         self.stopped_frames = int(CCP.STANDSTILL_DELAY / DT_CTRL)
 
-    # Latched until the resume only once in standstill; before it OP drives off on traction, as the camera (route 807)
+    # Latched until the resume only once in standstill; before it OP drives off on traction, as the camera
     at_stop = not self.driving_off and standstill and (self.standstill or CS.ecm_standstill_ready)
     stopping = not self.driving_off and ((CS.out.vEgo < CCP.STOPPING_FLAG_SPEED and CC.actuators.accel <= 0.) or
                                               (at_stop and (self.stopping or CS.car_hold)))
@@ -300,7 +300,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
     if not self.own:
       return stock_fsm0
     tpl = self.tpl_fsm0.get(int(stock_fsm0["Byte_0"]), next(iter(self.tpl_fsm0.values())))
-    # Lead icon from OP's lead, not the template's frozen one, which flickered between keys (route 37, seg 3)
+    # Lead icon from OP's lead, not the template's frozen one, which flickered between keys
     return {**tpl, "ACC_FrontCar": int(lead)}
 
   # ---- Longitudinal ----
@@ -314,10 +314,10 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
       else:
         accel, mode = self._long_decision(CC, CS)
       if self.holding:
-        # The car holds the stop: the camera's standstill request (route 807)
+        # The car holds the stop: the camera's standstill request
         accel, mode = CCP.HOLD_ACCEL, LongMode.BRAKE
       elif self.stopping:
-        # Stopping flag on: at least the camera's brake, or it drops to 0 and the car rolls on (route 2e, 59 s)
+        # Stopping flag on: at least the camera's brake, or it drops to 0 and the car rolls on
         accel, mode = min(accel, CCP.STOPPING_ACCEL), LongMode.BRAKE
       self.long_mode = mode
       fsm3 = self.tpl_fsm3["data" if int(CS.stock_FSM3["FrameKind"]) == 0x81 else "type"]
@@ -328,7 +328,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
       self.long_mode = LongMode.COAST
       fsm3 = CS.stock_FSM3
     else:
-      # ECM off: the panda forwards the camera's FSM1/FSM3, a copy would be duplicated or blocked (route 2c, 837 s)
+      # ECM off: the panda forwards the camera's FSM1/FSM3, a copy would be duplicated or blocked
       self.long_mode = LongMode.COAST
       return []
     self.accel = accel
@@ -359,7 +359,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
 
   @staticmethod
   def _slope_brake_offset(CC, v_ego=None):
-    """Coast accel from pitch, faded out at low speed where coasting does not slow the car (route 22, 878 s)."""
+    """Coast accel from pitch, faded out at low speed where coasting does not slow the car."""
     if len(CC.orientationNED) != 3:
       return 0.
     CCP = CarControllerParams
@@ -377,7 +377,7 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
         sends.append(create_fsm4(self.packer, stock_fsm4, self.accel))
         continue
       # b0 alternates 55/AA as the camera's, b1 F1 -> F9 stopping, no brake but OP's
-      # Lead speed live from the camera (it still tracks the lead in standby), not the template's frozen one (route a1)
+      # Lead speed live from the camera (it still tracks the lead in standby), not the template's frozen one
       fsm4 = {**self.tpl_fsm4, "Byte_0": stock_fsm4["Byte_0"], "ACC_LeadSpeed": stock_fsm4["ACC_LeadSpeed"],
               "ACC_BrakeRequest": 0, "ACC_Stopping": int(self.stopping),
               "Byte_5_b7": 1, "ACC_BrakeTarget": fsm4_brake_value(0., False) & 0x3FFF}

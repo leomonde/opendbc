@@ -43,9 +43,9 @@ class CarControllerParams:
   STEER_TIMEOUT = 30 / DT_CTRL  # frames of 0 torque before the EPS faults
   BLOCK_LEN = 8   # frames to block steering on a direction change
   DEADZONE = 0.2  # deg, keep the previous direction inside it
-  # Resume held this long on copies of the CEM's CCButtons: a one-shot burst was lost amid its frames (route 89e)
+  # Resume held this long on copies of the CEM's CCButtons: a one-shot burst was lost amid its frames
   RESUME_HOLD_FRAMES = int(0.3 / DT_CTRL)
-  # s of planner resume before SNG: 0.2 let a red-light flicker through, the ECM drove off on its own (route 8a4)
+  # s of planner resume before SNG: 0.2 let a red-light flicker through, the ECM drove off on its own
   SNG_OP_RESUME_TIME = 0.5
   RESUME_BURST_INTERVAL = 1.0  # s between resume bursts at a standstill
   RESUME_BURST_MAX = 5  # bursts per standstill
@@ -53,12 +53,12 @@ class CarControllerParams:
   MIN_STEER_SPEED = 0.1  # m/s, no steering nor cancel button below this
   BUTTON_BURST = 15  # frames per ICBM button press
 
-  # OP's stop to 0 (route 807), with OP owning the ECM
+  # OP's stop to 0, with OP owning the ECM
   STOPPING_FLAG_SPEED = 2.6 * CV.KPH_TO_MS  # FSM4 b1 F1 -> F9 below this
   HOLD_RELEASE_FRAMES = int(0.05 / DT_CTRL)  # brake request released after the car's hold
   STANDSTILL_DELAY = 3.0  # s stopped before FSM3 ACC_Standstill
   HOLD_ACCEL = -0.08  # m/s^2, FSM3 accel while the car holds (raw 0x7C)
-  STOPPING_ACCEL = -0.64  # m/s^2, at most while stopping, as the camera from its F9 to the car's hold (route 807)
+  STOPPING_ACCEL = -0.64  # m/s^2, at most while stopping, as the camera from its F9 to the car's hold
   GO_RETRY_TIME = 2.0  # s still stopped after the resume burst -> standstill again, retry
   ECM_READY_TIMEOUT = 3.0  # s after FSM3 ACC_Standstill: resume sent even without the ECM's ready (seen 1.5 s)
   EXIT_STANDBY_MAX = 1.0  # s, OP's long ended with the ECM still engaged: camera kept in standby at most this long
@@ -71,7 +71,7 @@ class CarControllerParams:
   # FSM3 mode hysteresis on OP accel
   BRAKE_ENTER = -0.50  # m/s^2, at and above BRAKE_ENTER_BP[-1]
   BRAKE_EXIT = -0.15
-  # Slower, BRAKE enters earlier like the camera's, as coasting there does not slow the car (routes 0a, 22, 24)
+  # Slower, BRAKE enters earlier like the camera's, as coasting there does not slow the car
   BRAKE_ENTER_BP = [15. * CV.KPH_TO_MS, 40. * CV.KPH_TO_MS]
   BRAKE_ENTER_V = [-0.10, BRAKE_ENTER]
   BRAKE_HYSTERESIS = BRAKE_EXIT - BRAKE_ENTER  # exit this much above the enter, never above 0
@@ -82,7 +82,7 @@ class CarControllerParams:
   TRACTION_COAST = (94., -9.)
   TRACTION_DRIVE = (97., -6.)
 
-  # FSM4 14-bit brake target = zero + gain * accel, as the camera's own (248 segments, route 29); no-brake map below
+  # FSM4 14-bit brake target = zero + gain * accel, as the camera's own; no-brake map below
   FSM4_BRAKE_ZERO = 13332
   FSM4_BRAKE_GAIN = 255.  # counts per m/s^2
   FSM4_BRAKE_ACCEL_RANGE = (ACCEL_MIN, 0.2)
@@ -95,7 +95,7 @@ class CarControllerParams:
   # Extra uphill margin before BRAKE
   UPHILL_BRAKE_ENTER_EXTRA = 0.6  # fraction of the uphill offset
 
-  # Accel rate limits: falling only against jumps (as Toyota), rising moderate (route 1f, 678 s)
+  # Accel rate limits: falling only against jumps (as Toyota), rising moderate
   JERK_UP = 4.0     # m/s^3
   JERK_DOWN = 12.0  # m/s^3
 

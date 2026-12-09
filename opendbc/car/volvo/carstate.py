@@ -40,19 +40,16 @@ class CarState(CarStateBase):
     ret = structs.CarState()
     ret_sp = structs.CarStateSP()
 
-    # car speed
     ret.vEgoRaw = pt_cp.vl["VehicleSpeed1"]["VehicleSpeed"] * CV.KPH_TO_MS
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
     ret.standstill = ret.vEgoRaw < 0.1
 
-    # Gas: 10% to press, under 9% to release, as the panda (route 00000007)
+    # Gas: 10% to press, under 9% to release, as the panda
     self.gas_pressed = pt_cp.vl["AccPedal"]["AccPedal"] >= (9 if self.gas_pressed else 10)
     ret.gasPressed = self.gas_pressed
 
-    # brake pedal
     ret.brakePressed = pt_cp.vl["Brake_Info"]["BrakePedal"] == 2
 
-    # steering
     ret.steeringAngleDeg = pt_cp.vl["PSCM1"]["SteeringAngleServo"]
     ret.steeringRateDeg = pt_cp.vl["SAS0"]["SteeringRateOfChange"]
     self.steeringDirection = pt_cp.vl["SAS0"]["SteeringDirection"]
@@ -62,7 +59,6 @@ class CarState(CarStateBase):
     ret.steeringTorqueEps = pt_cp.vl["PSCM1"]["LKATorque"]
     ret.steeringPressed = abs(ret.steeringTorque) > 50
 
-    # cruise state
     set_speed = pt_cp.vl["ACC_Speed"]["ACC_Speed"] * CV.KPH_TO_MS
     ret.cruiseState.speed = set_speed
     # The driver's set, as the car shows it (ICBM compares its target to it)
@@ -76,15 +72,15 @@ class CarState(CarStateBase):
       ret.cruiseState.standstill = self.op_standstill and ret.standstill
     else:
       ret.cruiseState.standstill = bool(cam_cp.vl["FSM3"]["ACC_Standstill"]) and ret.standstill
-    # The car holds the stop (BrakeReqAck b0 bit7, route 807)
+    # The car holds the stop (BrakeReqAck b0 bit7)
     self.car_hold = bool(pt_cp.vl["BrakeReqAck"]["StandstillHold"])
-    # The ECM takes a resume only once 0x1FF b0 goes 70 -> D0, ~1.5 s after ACC_Standstill (routes 899, 89b)
+    # The ECM takes a resume only once 0x1FF b0 goes 70 -> D0, ~1.5 s after ACC_Standstill
     self.ecm_standstill_ready = int(pt_cp.vl["BrakeHold"]["Byte_0"]) == 0xD0
     ret.cruiseState.nonAdaptive = False
     ret.accFaulted = False
     self.acc_distance = cam_cp.vl["FSM1"]["ACC_Distance"]
 
-    # Check if servo stops responding when ACC is active
+    # EPS fault: no servo torque for STEER_TIMEOUT while engaged
     if ret.cruiseState.enabled and ret.vEgo > CarControllerParams.MIN_STEER_SPEED:
       if not self.cruiseState_enabled_prev:
         self.eps_torque_timer = 0
@@ -100,7 +96,7 @@ class CarState(CarStateBase):
 
     self.cruiseState_enabled_prev = ret.cruiseState.enabled
 
-    # Gear lever position (route 8a6)
+    # Gear lever position
     ret.gearShifter = {
       0: GearShifter.park,
       1: GearShifter.reverse,
@@ -108,17 +104,15 @@ class CarState(CarStateBase):
       3: GearShifter.drive,
     }[int(pt_cp.vl["GearSelector"]["GearLever"])]
 
-    # safety
     ret.stockFcw = False
     ret.stockAeb = False
 
-    # button presses
     ret.leftBlinker = pt_cp.vl["MiscCarInfo"]["TurnSignal"] == 1
     ret.rightBlinker = pt_cp.vl["MiscCarInfo"]["TurnSignal"] == 3
 
     # Cruise button events from set speed changes, paused after ICBM presses
     cruise_kph_now = round(set_speed * CV.MS_TO_KPH)
-    # Stopped, Set+/- only sets the speed: no accel/decel press, or the planner reads it as "go" (route 8b2, 572 s/591 s)
+    # Stopped, Set+/- only sets the speed: no accel/decel press, or the planner reads it as "go"
     if ret.standstill:
       self._pending_delta = 0
     elif self._icbm_suppress_frames > 0:
@@ -138,14 +132,14 @@ class CarState(CarStateBase):
       button_events.append(structs.CarState.ButtonEvent(pressed=False, type=ButtonType.decelCruise))
       self._pending_delta = min(0, self._pending_delta + step)
 
-    # Driver's On/Off as cancel, so OP disengages before the panda drops permission (route 22, 418.4 s)
+    # Driver's On/Off as cancel, so OP disengages before the panda drops permission
     driver_onoff = bool(pt_cp.vl["CCButtons"]["ACCOnOffBtn"]) and not pt_cp.vl["CCButtons"]["ACCOnOffBtnInv"]
     button_events.extend(create_button_events(driver_onoff, self.driver_onoff, {True: ButtonType.cancel}))
     self.driver_onoff = driver_onoff
     driver_resume = bool(pt_cp.vl["CCButtons"]["ACCResumeBtn"]) and not pt_cp.vl["CCButtons"]["ACCResumeBtnInv"]
     button_events.extend(create_button_events(driver_resume, self.driver_resume, {True: ButtonType.resumeCruise}))
     self.driver_resume = driver_resume
-    # LKA button: no own bit, each press flips LKA_State (route 8a8); MADS takes it as a press and release
+    # LKA button: no own bit, each press flips LKA_State; MADS takes it as a press and release
     lka_state = bool(pt_cp.vl["CCButtons"]["LKA_State"])
     if self.lka_state_prev is not None and lka_state != self.lka_state_prev:
       button_events.extend(create_button_events(True, False, {True: ButtonType.lkas}) +
@@ -153,7 +147,6 @@ class CarState(CarStateBase):
     self.lka_state_prev = lka_state
     ret.buttonEvents = button_events
 
-    # lock info
     ret.doorOpen = not all([pt_cp.vl["Doors"]["DriverDoorClosed"], pt_cp.vl["Doors"]["PassengerDoorClosed"]])
     ret.seatbeltUnlatched = False
 

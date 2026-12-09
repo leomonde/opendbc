@@ -9,7 +9,7 @@ from opendbc.car.volvo.values import CAR, DBC, EcmAccState
 
 GearShifter = structs.CarState.GearShifter
 CCBUTTONS = 0x127
-IDLE = bytes.fromhex("88108761a7ff0000")  # CCButtons, no button pressed (V60 routes)
+IDLE = bytes.fromhex("88108761a7ff0000")  # CCButtons, no button pressed
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ def test_lka_press_events(car):
 
 
 def test_driver_resume_events(car):
-  # Resume needs the bit set and its inverted copy cleared, frames from route 8ab
+  # Resume needs the bit set and its inverted copy cleared (recorded frames)
   resume = bytes.fromhex("88108761a7df0020")
   no_inv = bytes.fromhex("88108761a7ff0020")
   assert step(car, 1_000_000, IDLE) == []
@@ -84,7 +84,7 @@ def test_driver_resume_events(car):
 
 @pytest.mark.parametrize("speed_kph, expected", [(0, []), (40, [(ButtonType.accelCruise, False)])])
 def test_set_plus_stopped_is_not_accel(car, speed_kph, expected):
-  # Stopped, Set+ only sets the speed: an accelCruise there reads as "go" to the planner (route 8b2, 572 s)
+  # Stopped, Set+ only sets the speed: an accelCruise there reads as "go" to the planner
   cs, parsers = car
   packer = CANPacker(DBC[CAR.VOLVO_V60][Bus.pt])
   events = []

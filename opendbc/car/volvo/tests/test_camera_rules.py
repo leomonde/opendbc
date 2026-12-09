@@ -51,7 +51,7 @@ def test_downhill_brakes_earlier():
 
 
 def test_slope_offset_fades_out_slow():
-  cc = SimpleNamespace(orientationNED=[0., math.radians(3.), 0.])  # route 22, 878 s
+  cc = SimpleNamespace(orientationNED=[0., math.radians(3.), 0.])  # 3 deg uphill
   lo, hi = CCP.BRAKE_ENTER_BP
   assert CarController._slope_brake_offset(cc, lo) == 0.
   assert CarController._slope_brake_offset(cc, hi) == CarController._slope_brake_offset(cc)
@@ -72,7 +72,7 @@ def test_jerk_limit_only_cuts_jumps():
   assert abs(limited(1.3, 0.0) - CCP.JERK_UP * 0.02) < 1e-9               # rising moderate
   assert abs(limited(-3.5, -1.0) - (-1.0 - CCP.JERK_DOWN * 0.02)) < 1e-9  # braking only cut on jumps
   assert limited(-0.4, -0.2) == -0.4                   # the planner's own steps pass
-  # 0 to -3 m/s^2 in 0.25 s, not 0.75 s as before (route 1f: braking started late)
+  # 0 to -3 m/s^2 in 0.25 s, not 0.75 s as before
   a, frames = 0., 0
   while a > -3.:
     a, frames = limited(-3., a), frames + 1
@@ -123,7 +123,7 @@ def test_template_never_keeps_the_camera_ack():
 
 
 def test_op_owns_the_ecm_at_highway_speed():
-  # The camera's ACC shown standby whenever OP's long is on, so it never disagrees with OP (routes 1f, 2d)
+  # The camera's ACC shown standby whenever OP's long is on, so it never disagrees with OP
   cc, CS, CC = owner(), car(v=30., standstill=False), control(accel=0.5)
   owning(cc, CS, CC)
   CS.stock_FSM0_frames = [{"Byte_0": 0, "ACC_AbortCode": 0, "ACC_Enabled": 0}]  # the camera in standby
@@ -142,7 +142,7 @@ def test_no_ownership_before_the_templates():
 
 
 def test_templates_only_from_this_engagement():
-  # A data template from an earlier engagement (b0 bit6 off) made the ECM drop the drive-off (StarPilot route 81, 222 s)
+  # A data template from an earlier engagement (b0 bit6 off) made the ECM drop the drive-off
   cc, CS, CC = owner(), car(v=20., standstill=False), control()
   CS.stock_FSM3["Byte_01"] = 0x15
   owning(cc, CS, CC)
@@ -177,7 +177,7 @@ def fsm4_brake_requested(cc, CS):
 
 
 def test_lead_speed_live_while_owning():
-  # The dashboard's lead speed (FSM4 b3) from the camera's live frame, not the frozen template (route a1)
+  # The dashboard's lead speed (FSM4 b3) from the camera's live frame, not the frozen template
   cc, CS, CC = owner(), car(v=14., standstill=False), control(accel=0.)
   CS.stock_FSM4_frames = [{**CS.stock_FSM4_frames[0], "ACC_LeadSpeed": 50}]
   owning(cc, CS, CC)
@@ -255,12 +255,12 @@ def test_driver_resume_drives_off_ops_stop():
 
 
 def test_driver_resume_does_not_wait_for_the_ecm_ready():
-  # The ECM releases its hold on the driver's Resume at once (route 38, 42 s)
+  # The ECM releases its hold on the driver's Resume at once
   assert resume_buttons_after(True, True, ecm_ready=False) == (CCP.RESUME_HOLD_FRAMES - 1, True)
 
 
 def test_engaged_at_a_stop_starts_in_standstill():
-  # Engaged behind a stopped lead that soon left: OP must hold and resume, not ask traction of a holding car (route 38, 40 s)
+  # Engaged behind a stopped lead that soon left: OP must hold and resume, not ask traction of a holding car
   cc, CS, CC = owner(), car(hold=True), control(accel=0.6)
   owning(cc, CS, CC)
   assert cc.stopping and cc.standstill
@@ -270,7 +270,7 @@ def test_engaged_at_a_stop_starts_in_standstill():
 
 
 def test_lead_icon_follows_op_not_the_template():
-  # Templates kept from different moments flickered the lead icon on the dash (route 37, seg 3)
+  # Templates kept from different moments flickered the lead icon on the dash
   cc = owner()
   cc.own = True
   cc.tpl_fsm0 = {0x10: {"Byte_0": 0x10, "ACC_FrontCar": 0}, 0x15: {"Byte_0": 0x15, "ACC_FrontCar": 1}}

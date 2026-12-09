@@ -88,7 +88,7 @@ static void volvo_rx_hook(const CANPacket_t *msg) {
     if (addr == VOLVO_EUCD_AccPedal) {
       // Signal: AccPedal
       unsigned int gas_raw = (((unsigned int)msg->data[2] & 0x03U) << 8) | (unsigned int)msg->data[3];
-      // 10% to press, under 9% to release, or a held foot flickers it (route 00000007, 273.7 s)
+      // 10% to press, under 9% to release, or a held foot flickers it
       gas_pressed = gas_raw >= (gas_pressed ? VOLVO_EUCD_GAS_RELEASE : VOLVO_EUCD_GAS_PRESS);
     }
 
@@ -265,7 +265,7 @@ static bool volvo_tx_hook(const CANPacket_t *msg) {
     }
   }
 
-  // FSM4 brake request only with OP's long allowed, or the camera's own frame unchanged (route 807)
+  // FSM4 brake request only with OP's long allowed, or the camera's own frame unchanged
   if (addr == VOLVO_EUCD_FSM4) {
     const bool brake_request = ((unsigned int)msg->data[5] & 0x40U) != 0U;
     violation |= brake_request && !get_longitudinal_allowed() && !volvo_cam_frames_match(&volvo_eucd_cam_fsm4, msg);

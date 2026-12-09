@@ -82,7 +82,7 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
 
   def test_ecm_acc_off_is_not_engaged(self):
     # EngineData ACC_State_ECM: 1 off, 2 standby, 3 engaged. Turning ACC off (On/Off in standby) gives 1, which has
-    # bit 4 set like engaged (route 823); only 3 allows controls
+    # bit 4 set like engaged; only 3 allows controls
     for state, engaged in ((1, False), (2, False), (3, True)):
       self.safety.set_controls_allowed(False)
       self._rx(self._pcm_status_msg(False))
@@ -121,7 +121,7 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
     return self.packer.make_can_msg_safety("AccPedal", VOLVO_MAIN_BUS, values)
 
   def test_gas_press_and_release_have_hysteresis(self):
-    # A foot held at 10% flickered gas each frame and OP's long with it (route 00000007): 10% presses, under 9% releases
+    # A foot held at 10% flickered gas each frame and OP's long with it: 10% presses, under 9% releases
     for pedal, pressed in ((9.9, False), (10, True), (9.9, True), (9, True), (8.9, False), (9.9, False), (10, True)):
       self._rx(self.packer.make_can_msg_safety("AccPedal", VOLVO_MAIN_BUS, {"AccPedal": pedal}))
       self.assertEqual(pressed, self.safety.get_gas_pressed_prev(), f"{pedal=}")

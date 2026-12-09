@@ -48,7 +48,7 @@ def car_state():
 
 
 def test_gas_press_and_release_have_the_panda_hysteresis():
-  # A foot held at 10% flickered gas each frame (route 00000007): 10% presses, under 9% releases, as the panda
+  # A foot held at 10% flickered gas each frame: 10% presses, under 9% releases, as the panda
   cs, parsers = car_state()
   t = 1_000_000_000
   for pedal, pressed in ((9.9, False), (10, True), (9.9, True), (9, True), (8.9, False), (9.9, False), (10, True)):

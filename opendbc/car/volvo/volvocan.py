@@ -149,7 +149,7 @@ def create_fsm0(packer, stock_fsm0, ecm_engaged: bool):
 
 
 def create_cam_wheel_status(packer, stock_wheel_rear, standby: bool):
-  # WheelRear to the camera; standby: no ACC brake request, applied brake nor hold (seen in standby it latches FC, routes 886/888)
+  # WheelRear to the camera; standby: no ACC brake request, applied brake nor hold (seen in standby it latches FC)
   values = _copy(stock_wheel_rear, skip=("WhlSpdRR", "WhlSpdLR"))
   if standby:
     values |= {"BrakeReqActive": 0, "ACC_BrakeApplied": 0, "StandstillHold": 0}
@@ -180,7 +180,7 @@ def create_resume_button(packer, stock_ccbuttons):
 
 
 def create_cam_engine_data(packer, stock_engine_data, show_standby: bool):
-  # EngineData to the camera; show_standby: ECM engaged shown as standby (driver cancelled), as in route 881
+  # EngineData to the camera; show_standby: ECM engaged shown as standby (driver cancelled)
   values = _copy(stock_engine_data)
   if show_standby and int(values["ACC_State_ECM"]) == EcmAccState.ENGAGED:
     values["ACC_State_ECM"] = EcmAccState.STANDBY
