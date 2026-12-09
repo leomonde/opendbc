@@ -96,7 +96,7 @@ def car(engaged=True, cam_enabled=1, v=0., standstill=True, hold=False, gas=Fals
   return SimpleNamespace(ecm_acc_engaged=engaged, car_hold=hold, ecm_standstill_ready=False,
                          stock_FSM3={"ACC_NoTargetCancel": 0, "Byte_6": 0, "FrameKind": 0x81, "ACC_Check": 0},
                          stock_FSM0_frames=[{"Byte_0": 0, "ACC_AbortCode": 0, "ACC_Enabled": cam_enabled}],
-                         stock_FSM4_frames=[{"Byte_2": 0, "Byte_0": 0x55, "ACC_BrakeRequest": 0}],
+                         stock_FSM4_frames=[{"Byte_2": 0, "Byte_0": 0x55, "ACC_BrakeRequest": 0, "ACC_LeadSpeed": 0}],
                          out=SimpleNamespace(vEgo=v, standstill=standstill, gasPressed=gas))
 
 
@@ -141,6 +141,24 @@ def test_no_ownership_before_the_templates():
   assert not cc.own
 
 
+def test_templates_only_from_this_engagement():
+  # A data template from an earlier engagement (b0 bit6 off) made the ECM drop the drive-off (StarPilot route 81, 222 s)
+  cc, CS, CC = owner(), car(v=20., standstill=False), control()
+  CS.stock_FSM3["Byte_01"] = 0x15
+  owning(cc, CS, CC)
+  CC.longActive = CC.enabled = CS.ecm_acc_engaged = False
+  for _ in range(2):
+    cc._ownership(CC, CS)
+  assert not cc.own and cc.tpl_fsm3 == {}
+  CC.longActive = CC.enabled = CS.ecm_acc_engaged = True
+  CS.stock_FSM3 = {**CS.stock_FSM3, "Byte_01": 0x1D, "FrameKind": 0}
+  cc._ownership(CC, CS)
+  assert not cc.own  # only the type frame seen so far
+  CS.stock_FSM3 = {**CS.stock_FSM3, "FrameKind": 0x81}
+  cc._ownership(CC, CS)
+  assert cc.own and cc.tpl_fsm3["data"]["Byte_01"] == 0x1D
+
+
 def stopped(seconds=3.):
   """OP's stop at standstill, the car holding."""
   cc, CS, CC = owner(), car(hold=True, v=5., standstill=False), control()
@@ -156,6 +174,17 @@ def stopped(seconds=3.):
 def fsm4_brake_requested(cc, CS):
   dat = cc._relay_fsm4(CS)[0][1]
   return bool((dat[5] >> 6) & 1)
+
+
+def test_lead_speed_live_while_owning():
+  # The dashboard's lead speed (FSM4 b3) from the camera's live frame, not the frozen template (route a1)
+  cc, CS, CC = owner(), car(v=14., standstill=False), control(accel=0.)
+  CS.stock_FSM4_frames = [{**CS.stock_FSM4_frames[0], "ACC_LeadSpeed": 50}]
+  owning(cc, CS, CC)
+  assert cc.tpl_fsm4["ACC_LeadSpeed"] == 50
+  for speed in (48, 31, 0):
+    CS.stock_FSM4_frames = [{**CS.stock_FSM4_frames[0], "ACC_LeadSpeed": speed}]
+    assert cc._relay_fsm4(CS)[0][1][3] == speed
 
 
 def test_driver_gas_in_the_stop_drives_off_engaged():

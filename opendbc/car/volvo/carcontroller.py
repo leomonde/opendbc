@@ -216,6 +216,8 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
     """Templates, and when OP takes and gives back the ECM."""
     CCP = CarControllerParams
     clean = cam_clean(CS)
+    if not CS.ecm_acc_engaged and not self.own:
+      self.tpl_fsm3 = {}
     if CS.ecm_acc_engaged and clean and not self.own:
       for f in CS.stock_FSM0_frames:
         self.tpl_fsm0[int(f["Byte_0"])] = f
@@ -375,7 +377,9 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
         sends.append(create_fsm4(self.packer, stock_fsm4, self.accel))
         continue
       # b0 alternates 55/AA as the camera's, b1 F1 -> F9 stopping, no brake but OP's
-      fsm4 = {**self.tpl_fsm4, "Byte_0": stock_fsm4["Byte_0"], "ACC_BrakeRequest": 0, "ACC_Stopping": int(self.stopping),
+      # Lead speed live from the camera (it still tracks the lead in standby), not the template's frozen one (route a1)
+      fsm4 = {**self.tpl_fsm4, "Byte_0": stock_fsm4["Byte_0"], "ACC_LeadSpeed": stock_fsm4["ACC_LeadSpeed"],
+              "ACC_BrakeRequest": 0, "ACC_Stopping": int(self.stopping),
               "Byte_5_b7": 1, "ACC_BrakeTarget": fsm4_brake_value(0., False) & 0x3FFF}
       # The car holds (or the driver's gas): brake request released, like the camera 50 ms after the hold
       mode = None if (self.holding or self.driver_gas) else self.long_mode
