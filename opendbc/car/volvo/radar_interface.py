@@ -27,28 +27,18 @@ def _create_radar_can_parser(CP) -> CANParser:
 class RadarInterface(RadarInterfaceBase):
   def __init__(self, CP, CP_SP):
     super().__init__(CP, CP_SP)
-    self.updated_messages: set[int] = set()
     self.valid_cnt: dict[int, int] = {addr: 0 for addr in DELPHI_ESR_TRACK_ADDRS}
-    self.track_id = 0
     self.rcp = None if CP.radarUnavailable else _create_radar_can_parser(CP)
-
-  def update(self, can_strings):
-    if self.rcp is None:
-      return super().update(None)
-
-    self.updated_messages.update(self.rcp.update(can_strings))
-
     # Publish after the last slot of a sweep
-    if TRIGGER_MSG_ADDR not in self.updated_messages:
-      return None
-    self.updated_messages.clear()
+    self.trigger_msg = TRIGGER_MSG_ADDR
 
+  def _update(self, rcp, updated_messages):
     ret = structs.RadarData()
-    if not self.rcp.can_valid:
+    if not rcp.can_valid:
       ret.errors.canError = True
 
     for addr, name in TRACK_ADDR_NAMES:
-      cpt = self.rcp.vl[name]
+      cpt = rcp.vl[name]
       rng = cpt["CAN_TX_TRACK_RANGE"]
       status = int(cpt["CAN_TX_TRACK_STATUS"])
       valid = status not in INVALID_STATUSES and rng > 0.5

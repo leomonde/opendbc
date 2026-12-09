@@ -17,8 +17,8 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
              [0x270, VOLVO_MAIN_BUS], [0x31A, VOLVO_MAIN_BUS], [0x246, VOLVO_CAM_BUS],
              [0x220, VOLVO_CAM_BUS], [0x299, VOLVO_CAM_BUS], [0x1FF, VOLVO_CAM_BUS],
              [0x127, VOLVO_CAM_BUS], [0x325, VOLVO_CAM_BUS], [0x12A, VOLVO_CAM_BUS]]
-  GAS_PRESSED_THRESHOLD = 10
-  STANDSTILL_THRESHOLD = 0.1
+  GAS_PRESSED_THRESHOLD = 99  # AccPedal raw (0.1 %): pressed from 100
+  STANDSTILL_THRESHOLD = 35  # VehicleSpeed raw (0.01 km/h): moving from 36
   RELAY_MALFUNCTION_ADDRS = {VOLVO_MAIN_BUS: [0x051, 0x262, 0x31A], VOLVO_CAM_BUS: [0x246, 0x220, 0x299, 0x1FF, 0x325, 0x12A, 0x127]}
   FWD_BLACKLISTED_ADDRS = {VOLVO_CAM_BUS: [0x051, 0x262, 0x31A], VOLVO_MAIN_BUS: [0x051, 0x246, 0x220, 0x299, 0x1FF, 0x325, 0x12A, 0x127]}
 
@@ -38,6 +38,16 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
     # LKA_State known from the first CCButtons frame, as on the car
     self.lka_state = 0
     self._rx(self._ccbuttons_msg())
+
+  def _reset_safety_hooks(self):
+    # LKA_State known again from a CCButtons frame after the mode init, as the car sends it continuously
+    super()._reset_safety_hooks()
+    self._rx(self._ccbuttons_msg())
+
+  def test_rx_checks_unused_msgs(self):
+    # the CCButtons frame setUp sends counts as a seen message: reset without it
+    common.CarSafetyTest._reset_safety_hooks(self)
+    super().test_rx_checks_unused_msgs()
 
   def _angle_cmd_msg(self, angle: float, enabled: bool):
     # LKAAngleReq carries the signed angle the safety rate-limits. LKASteerDirection is the
@@ -117,7 +127,9 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
     return self.packer.make_can_msg_safety("Brake_Info", VOLVO_MAIN_BUS, values)
 
   def _user_gas_msg(self, gas):
-    values = {"AccPedal": 10 if gas else 0}
+    # gas: a raw AccPedal value, or pressed (True: 10 %) / released
+    raw = (100 if gas else 0) if isinstance(gas, bool) else gas
+    values = {"AccPedal": raw * 0.1}
     return self.packer.make_can_msg_safety("AccPedal", VOLVO_MAIN_BUS, values)
 
   def test_gas_press_and_release_have_hysteresis(self):
@@ -130,7 +142,8 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
     return None
 
   def _vehicle_moving_msg(self, speed: float):
-    values = {"VehicleSpeed": 0 if speed <= self.STANDSTILL_THRESHOLD else 10}
+    # speed: a raw VehicleSpeed value
+    values = {"VehicleSpeed": speed * 0.01}
     return self.packer.make_can_msg_safety("VehicleSpeed1", VOLVO_MAIN_BUS, values)
 
   def _longitudinal_cmd_msg(self, accel: float):
@@ -206,14 +219,14 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
           self.assertEqual(expected, result, f"{addr=:#x} {controls_allowed=} {gas_pressed=}")
 
   def test_lka_state_flip_is_a_mads_press(self):
-    # Each LKA_State flip is one press; the first frame and repeated frames are not
+    # Each LKA_State flip is one press; repeated frames are not, the first frame is only the reference (unknown)
     self.safety.set_safety_hooks(CarParams.SafetyModel.volvo, 0)
     presses = []
     for lka in (1, 1, 0, 0, 1):
       self.lka_state = lka
       self._rx(self._ccbuttons_msg())
       presses.append(self.safety.get_mads_button_press())
-    self.assertEqual([0, 0, 1, 0, 1], presses)
+    self.assertEqual([-1, 0, 1, 0, 1], presses)
 
   def test_acc_available_is_acc_main_on(self):
     for available in (True, False, True):
@@ -274,9 +287,10 @@ class TestVolvoSafety(common.CarSafetyTest, common.AngleSteeringSafetyTest):
         for angle_cmd in np.arange(-90, 91, 10):
           self._set_prev_desired_angle(angle_cmd)
 
-          # engaged: angle (held at prev) is allowed; disengaged: only a zero angle passes
-          should_tx = controls_allowed or (angle_cmd == 0)
-          self.assertEqual(should_tx, self._tx(self._angle_cmd_msg(angle_cmd, True)))
+          # engaged: angle (held at prev) is allowed; disengaged: only a zero angle with no steering request passes
+          for steer_req in (True, False):
+            should_tx = controls_allowed or (not steer_req and angle_cmd == 0)
+            self.assertEqual(should_tx, self._tx(self._angle_cmd_msg(angle_cmd, steer_req)))
 
   def test_angle_cmd_when_enabled(self):
     # when controls are allowed, angle cmd rate limit is enforced
