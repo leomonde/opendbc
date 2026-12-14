@@ -384,7 +384,7 @@ routes = [
 
   CarTestRoute("5d61e2f6e1f247f3/00000054--d3dfb01b34", MG.MG_5_EV),
 
-  CarTestRoute("1a659bbcb3d24b75/00000641--39552419d4", VOLVO.VOLVO_V60),
+  CarTestRoute("1a659bbcb3d24b75/000000b6--03a909f771", VOLVO.VOLVO_V60),
 
   # Segments that test specific issues
   # Controls mismatch due to standstill threshold
