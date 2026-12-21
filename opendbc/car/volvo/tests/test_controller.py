@@ -96,7 +96,7 @@ def controller_state(speed=20.):
   cs.driver_resume = False
   cs.stock_FSM1 = {"ACC_Braking": 0}
   cs.stock_FSM3 = {"ACC_AccelerationRequest": 0., "ACC_Mode": 1, "ACC_NoTargetCancel": 0, "Byte_6": 0, "FrameKind": 0x81, "ACC_Check": 0}
-  for name in ("FSM0", "FSM4", "WheelRear", "BrakeReqAck", "BrakeHold", "EngineData", "AccHold", "CCButtons"):
+  for name in ("FSM0", "FSM4", "WheelRear", "BrakeReqAck", "BrakeHold", "EngineData", "AccHold", "AccSpeed", "CCButtons"):
     setattr(cs, f"stock_{name}_frames", [])
   return cs
 

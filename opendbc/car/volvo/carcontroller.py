@@ -8,7 +8,7 @@ from opendbc.car.lateral import apply_std_steer_angle_limits
 from opendbc.car.volvo.volvocan import (create_button_msg, create_lka_msg, create_lkas_state_msg, create_longitudinal,
                                         create_fsm0, create_fsm4, create_radar, create_cam_wheel_status,
                                         create_cam_brake_request_ack, create_cam_brake_hold, create_cam_engine_data,
-                                        create_resume_button, create_cam_acc_hold, create_cam_button, fsm4_brake_value,
+                                        create_resume_button, create_cam_acc_hold, create_cam_acc_speed, create_cam_button, fsm4_brake_value,
                                         next_long_mode)
 from opendbc.car.volvo.values import CarControllerParams, LongMode, SteerDirection
 from opendbc.sunnypilot.car.volvo.icbm import IntelligentCruiseButtonManagementInterface
@@ -398,6 +398,8 @@ class CarController(CarControllerBase, IntelligentCruiseButtonManagementInterfac
       sends.append(create_cam_engine_data(self.packer, stock_engine_data, standby))
     for stock_acc_hold in CS.stock_AccHold_frames:
       sends.append(create_cam_acc_hold(self.packer, stock_acc_hold, standby))
+    for stock_acc_speed in CS.stock_AccSpeed_frames:
+      sends.append(create_cam_acc_speed(self.packer, stock_acc_speed, standby))
     for stock_ccbuttons in CS.stock_CCButtons_frames:
       sends.append(create_cam_button(self.packer, stock_ccbuttons, standby))
     # 0x1FF b0 held while stopped (its 0x70 -> 0xD0 fires the camera's brake alert)

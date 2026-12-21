@@ -161,6 +161,7 @@ class CarState(CarStateBase):
     self.stock_BrakeHold_frames = all_frames(pt_cp, "BrakeHold")
     self.stock_EngineData_frames = all_frames(pt_cp, "EngineData")
     self.stock_AccHold_frames = all_frames(pt_cp, "AccHold")
+    self.stock_AccSpeed_frames = all_frames(pt_cp, "ACC_Speed")
     self.stock_CCButtons_frames = all_frames(pt_cp, "CCButtons")
 
     # TSR speed limit from camera (0 = no sign)
