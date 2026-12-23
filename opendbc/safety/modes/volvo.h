@@ -16,7 +16,6 @@
 #define VOLVO_EUCD_BRAKE_REQ_ACK 0x299U  // TX by OP to camera, brake request ack
 #define VOLVO_EUCD_BRAKE_HOLD    0x1FFU  // TX by OP to camera, brake hold state (held while stopped with OP owning the ECM)
 #define VOLVO_EUCD_ACC_HOLD      0x325U  // TX by OP to camera, ECM ACC hold state (shown as standby while OP owns the ECM)
-#define VOLVO_EUCD_ACC_SPEED     0x167U  // TX by OP to camera, ACC set speed + ECM ACC driving bits (shown as standby while OP owns the ECM)
 #define VOLVO_EUCD_FSM1          0x260U  // TX by OP, ACC radar/distance message (oplong)
 #define VOLVO_EUCD_FSM2          0x262U  // TX by OP, LKA command
 #define VOLVO_EUCD_FSM3          0x270U  // TX by OP, ACC accel request + status
@@ -305,7 +304,6 @@ static safety_config volvo_init(uint16_t param) {
     {VOLVO_EUCD_BRAKE_HOLD,    VOLVO_CAM_BUS, 8, .check_relay = true},
     {VOLVO_EUCD_ACC_HOLD,      VOLVO_CAM_BUS, 8, .check_relay = true},
     {VOLVO_EUCD_EngineData,    VOLVO_CAM_BUS, 8, .check_relay = true},  // camera sees ACC standby while OP owns the ECM
-    {VOLVO_EUCD_ACC_SPEED,     VOLVO_CAM_BUS, 8, .check_relay = true},  // and no ECM driving on ACC
     {VOLVO_EUCD_FSM2,      VOLVO_MAIN_BUS, 8, .check_relay = true},   // OP replaces stock LKA command
     // FSM1/FSM3: camera's pass through while OP does not control (relay delay faults the ECM)
     {VOLVO_EUCD_FSM1,      VOLVO_MAIN_BUS, 8, .check_relay = false},

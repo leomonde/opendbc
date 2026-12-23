@@ -188,15 +188,6 @@ def create_cam_engine_data(packer, stock_engine_data, show_standby: bool):
   return packer.make_can_msg("EngineData", CANBUS.cam, values)
 
 
-def create_cam_acc_speed(packer, stock_acc_speed, show_standby: bool):
-  # ACC_Speed to the camera; show_standby: b6 bits 7:5 cleared (0x20 "ECM driving on ACC", 0xA0/0xC0), as in standby.
-  # Seen unmasked, the camera knew the ECM was engaged and latched FSM3 FC ("collision warning not available")
-  values = _copy(stock_acc_speed)
-  if show_standby:
-    values["Byte_6_b7_5"] = 0
-  return packer.make_can_msg("ACC_Speed", CANBUS.cam, values)
-
-
 def create_cam_acc_hold(packer, stock_acc_hold, show_standby: bool):
   # 0x325 to the camera; show_standby: no ACC engaged (C4) nor ACC standstill hold (87), as standby (84)
   values = _copy(stock_acc_hold)

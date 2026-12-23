@@ -271,19 +271,3 @@ def test_camera_buttons_engaging_released_in_standby(standby):
   for btn in ("ACCSetBtn", "ACCMinusBtn", "ACCResumeBtn"):
     assert out[btn] == (0 if standby else 1) and out[btn + "Inv"] == (1 if standby else 0)
   assert out["TimeGapIncreaseBtn"] == 1 and out["LKA_State"] == 1 and out["ACCOnOffBtnInv"] == 1  # the rest as the CEM's
-
-
-ACC_SPEED = 0x167
-# recorded ACC_Speed frames: ECM engaged (b6 0x30/0xD0/0x90: bits 7:5 = ECM driving on ACC) and in standby (0x10)
-STOCK_ACC_SPEED_ENGAGED = ["a8b2da7963843061", "a8b4da776384d062", "a8dcdac463849082"]
-STOCK_ACC_SPEED_STANDBY = ["a88cfa5863841055"]
-
-
-@pytest.mark.parametrize("stock", [bytes.fromhex(h) for h in STOCK_ACC_SPEED_ENGAGED + STOCK_ACC_SPEED_STANDBY])
-@pytest.mark.parametrize("standby", [False, True])
-def test_acc_speed_relay_to_camera(stock, standby):
-  # The camera saw the ECM driving on ACC here while shown standby, and latched FSM3 FC (routes c6, cb)
-  addr, dat, bus = volvocan.create_cam_acc_speed(CANPacker(DBC), parse("ACC_Speed", ACC_SPEED, 50, stock), standby)
-  assert (addr, bus) == (ACC_SPEED, 2)
-  assert dat[6] == (stock[6] & 0x1F if standby else stock[6])  # bits 7:5 cleared, ECM torque kept
-  assert dat[:6] == stock[:6] and dat[7] == stock[7]

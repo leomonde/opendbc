@@ -96,7 +96,7 @@ def controller_state(speed=20.):
   cs.driver_resume = False
   cs.stock_FSM1 = {"ACC_Braking": 0}
   cs.stock_FSM3 = {"ACC_AccelerationRequest": 0., "ACC_Mode": 1, "ACC_NoTargetCancel": 0, "Byte_6": 0, "FrameKind": 0x81, "ACC_Check": 0}
-  for name in ("FSM0", "FSM4", "WheelRear", "BrakeReqAck", "BrakeHold", "EngineData", "AccHold", "AccSpeed", "CCButtons"):
+  for name in ("FSM0", "FSM4", "WheelRear", "BrakeReqAck", "BrakeHold", "EngineData", "AccHold", "CCButtons"):
     setattr(cs, f"stock_{name}_frames", [])
   return cs
 
@@ -140,7 +140,6 @@ def test_stopping_keeps_the_camera_brake():
   cc.own = True
   cc.tpl_fsm3 = {"data": dict(cs.stock_FSM3), "type": {**cs.stock_FSM3, "FrameKind": 0}}
   cc.tpl_fsm4 = {"Byte_0": 0x55, "ACC_BrakeRequest": 0, "ACC_BrakeTarget": 13332, "Byte_5_b7": 1}
-  cc.tpl_fsm0 = {0: {"Byte_0": 0, "ACC_AbortCode": 0, "ACC_Enabled": 1}}
   sends = run(cc, control(long_active=True, accel=-0.15), cs, 0)
   fsm3 = next(s[1] for s in sends if s[0] == 0x270)
   assert cc.stopping and fsm3[2] & 0x3 == 0  # BRAKE
